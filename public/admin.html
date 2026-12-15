@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Адмінка голосування</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="bgimg" aria-hidden="true"></div>
+<div class="wrap" style="max-width:820px">
+  <header class="top"><h1>Адмінка</h1>
+    <span class="links"><a href="/" target="_blank">Голосування</a> · <a href="/board" target="_blank">Табло</a></span>
+  </header>
+
+  <section class="card" id="login">
+    <label>Пароль адміністратора</label>
+    <input type="password" id="pw" autocomplete="current-password">
+    <button class="btn primary" id="enter">Увійти</button>
+    <div class="notice" id="loginMsg"></div>
+  </section>
+
+  <div id="panel" class="hidden">
+    <section class="card">
+      <h2>Налаштування</h2>
+      <label>Назва голосування</label>
+      <input type="text" id="title">
+      <button class="btn primary" id="saveTitle">Зберегти назву</button>
+      <button class="btn" id="toggle"></button>
+      <button class="btn danger" id="reset2">🔄 Обнулити голоси</button>
+      <p class="sub" id="stats" style="margin-top:14px"></p>
+      <label>Свій QR-код картинкою на ТВ (замість автоматичного)</label>
+      <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+        <img id="qrPrev" alt="Ваш QR" style="width:110px;height:110px;object-fit:contain;background:#fff;border-radius:10px;padding:6px;display:none">
+        <label class="btn" for="qrFile" style="margin:0;display:inline-flex;cursor:pointer;color:var(--text);font-size:15px">📤 Завантажити свій QR</label>
+        <input id="qrFile" type="file" accept="image/*" style="display:none">
+        <button class="btn danger" id="qrDel" style="margin:0;display:none">Прибрати свій QR</button>
+      </div>
+      <div class="notice" id="qmsg"></div>
+    </section>
+    <br>
+    <section class="card">
+      <h2>Тексти на сайті і на ТВ</h2>
+      <p class="sub">{відділ} підставляє назву відділу. Порожнє поле = текст за замовчуванням (сірим).</p>
+      <div id="texts"></div>
+      <button class="btn primary" id="saveTexts">Зберегти тексти</button>
+      <div class="notice" id="tmsg"></div>
+    </section>
+    <br>
+    <section class="card">
+      <h2>Відділи</h2>
+      <p class="sub">Кожен відділ з нового рядка. Голоси за видалені відділи анулюються.</p>
+      <textarea id="list"></textarea>
+      <button class="btn primary" id="saveList">Зберегти список</button>
+      <div class="notice" id="msg"></div>
+    </section>
+    <br>
+    <section class="card">
+      <h2>Результати</h2>
+      <div id="people"></div>
+      <button class="btn danger" id="reset">🔄 Обнулити голоси</button>
+    </section>
+  </div>
+</div>
+<script src="/live.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+let pw = sessionStorage.getItem('adminpw') || '';
+let st = null;
+
+async function api(action, body) {
+  const r = await fetch('/api/admin/' + action, {
+    method: body ? 'POST' : 'GET',
+    headers: { 'Content-Type': 'application/json', 'X-Admin-Password': pw },
+    body: body ? JSON.stringify(body) : undefined
+  });
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error || 'Помилка');
+  return j;
+}
+function msg(el, text, kind) { el.textContent = text; el.className = 'notice show ' + kind; setTimeout(() => el.className = 'notice', 3500); }
+
+function render(s, fillList) {
+  st = s;
+  $('qrPrev').style.display = s.qrVersion ? 'block' : 'none';
+  if (s.qrVersion) $('qrPrev').src = '/api/qr-image?v=' + s.qrVersion;
+  $('qrDel').style.display = s.qrVersion ? '' : 'none';
+  $('title').value = s.title;
+  $('toggle').textContent = s.open ? '⏸ Закрити голосування' : '▶ Відкрити голосування';
+  $('toggle').className = 'btn' + (s.open ? ' danger' : ' primary');
+  $('stats').textContent = `Статус: ${s.open ? 'відкрито' : 'закрито'} · Відділів: ${s.depts.length} · Голосів: ${s.total}`;
+  if (fillList) fillTexts(s.texts || {});
+  if (fillList) $('list').value = s.depts.map(d => d.dept).join('\n');
+  const box = $('people'); box.textContent = '';
+  s.ranking.forEach(c => {
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)';
+    const l = document.createElement('span'); l.textContent = c.dept;
+    const r = document.createElement('b'); r.textContent = c.votes;
+    row.append(l, r); box.appendChild(row);
+  });
+}
+
+async function login() {
+  try {
+    const s = await api('check');
+    sessionStorage.setItem('adminpw', pw);
+    $('login').classList.add('hidden'); $('panel').classList.remove('hidden');
+    render(s, true);
+    const es = new EventSource('/api/stream');
+    es.onmessage = e => render(JSON.parse(e.data), false);
+  } catch (e) { sessionStorage.removeItem('adminpw'); if (pw) msg($('loginMsg'), e.message, 'err'); }
+}
+
+$('enter').onclick = () => { pw = $('pw').value; login(); };
+$('pw').onkeydown = e => { if (e.key === 'Enter') $('enter').click(); };
+$('saveTitle').onclick = async () => { render(await api('settings', { title: $('title').value }), false); };
+$('toggle').onclick = async () => { render(await api('settings', { open: !st.open }), false); };
+$('saveList').onclick = async () => {
+  const depts = $('list').value.split('\n').map(l => l.trim()).filter(Boolean);
+  if (!depts.length) return msg($('msg'), 'Додайте хоча б один відділ', 'err');
+  try { render(await api('depts', { depts }), true); msg($('msg'), 'Список збережено', 'ok'); }
+  catch (e) { msg($('msg'), e.message, 'err'); }
+};
+$('reset').onclick = async () => {
+  if (!confirm('Точно обнулити ВСІ голоси? Це не можна скасувати.')) return;
+  render(await api('reset', {}), false);
+};
+$('reset2').onclick = () => $('reset').click();
+function fillTexts(t) {
+  const box = $('texts'); box.textContent = '';
+  TEXTS.forEach(([k, label, def]) => {
+    const l = document.createElement('label'); l.textContent = label; l.htmlFor = 't_' + k;
+    const i = document.createElement('input'); i.type = 'text'; i.id = 't_' + k; i.dataset.k = k; i.placeholder = def; i.value = t[k] || '';
+    box.append(l, i);
+  });
+}
+$('saveTexts').onclick = async () => {
+  const texts = {};
+  document.querySelectorAll('#texts input').forEach(i => { if (i.value.trim()) texts[i.dataset.k] = i.value.trim(); });
+  try { render(await api('settings', { texts }), false); msg($('tmsg'), 'Тексти збережено', 'ok'); }
+  catch (e) { msg($('tmsg'), e.message, 'err'); }
+};
+$('qrFile').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const url = URL.createObjectURL(f); const im = new Image();
+    await new Promise((ok, no) => { im.onload = ok; im.onerror = no; im.src = url; });
+    const k = Math.min(1, 600 / Math.max(im.naturalWidth, im.naturalHeight));
+    const c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.imageSmoothingEnabled = false; x.drawImage(im, 0, 0, c.width, c.height);
+    URL.revokeObjectURL(url);
+    render(await api('qr', { dataUrl: c.toDataURL('image/png') }), false); msg($('qmsg'), 'Ваш QR завантажено', 'ok');
+  } catch (err) { msg($('qmsg'), 'Не вдалося завантажити картинку', 'err'); }
+};
+$('qrDel').onclick = async () => { try { render(await api('qr', { dataUrl: null }), false); msg($('qmsg'), 'Повернено автоматичний QR', 'ok'); } catch (e) { msg($('qmsg'), e.message, 'err'); } };
+if (pw) login();
+</script>
+</body>
+</html>

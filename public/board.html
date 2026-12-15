@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Табло</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+<style>
+.qr{display:flex;align-items:center;gap:1vw}
+.qr img{width:clamp(70px,8vw,160px);height:auto;border-radius:10px;background:#fff;padding:6px}
+.fs{position:fixed;right:12px;bottom:12px;z-index:60;opacity:.25;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--text);cursor:pointer;font:inherit}
+.fs:hover{opacity:1}
+</style>
+</head>
+<body>
+<div class="tv">
+  <div class="petals" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="tvhead">
+    <h1 class="tvtitle" id="title">Голосування</h1>
+    <div class="tvmeta">
+      <span class="badge"><span class="dot" id="dot"></span><span id="status">Підключення…</span></span>
+      <span class="tvtotal" id="total"></span>
+    </div>
+  </div>
+  <div class="cols" id="cols"></div>
+  <div class="tvqr"><img id="qr" alt="QR-код для голосування"><span data-t="tvVote">Голосуйте:</span><small id="link"></small></div>
+</div>
+<button class="fs" id="fs" data-t="tvFull">⛶ На весь екран</button>
+<script src="/qrcode.js"></script>
+<script src="/live.js"></script>
+<script>
+const voteUrl = location.origin + '/';
+document.getElementById('link').textContent = location.host;
+const qr = qrcode(0, 'M'); qr.addData(voteUrl); qr.make();
+const autoQr = qr.createDataURL(8, 0);
+let qrShown = null;
+function showQr(ver) {
+  const src = ver ? '/api/qr-image?v=' + ver : autoQr;
+  if (src !== qrShown) { document.getElementById('qr').src = src; qrShown = src; }
+  document.getElementById('link').style.display = ver ? 'none' : '';
+}
+showQr(0);
+const draw = makeColumns(document.getElementById('cols'));
+let isLive = false;
+connectLive(s => {
+  applyTexts(s.texts);
+  showQr(s.qrVersion);
+  if (isLive) document.getElementById('status').textContent = T('live');
+  document.getElementById('title').textContent = s.title;
+  document.title = 'Табло — ' + s.title;
+  draw(s.ranking);
+  document.getElementById('total').innerHTML = '<span></span>: <b></b>';
+  document.querySelector('#total span').textContent = T('total');
+  document.querySelector('#total b').textContent = s.total + ' ' + plural(s.total);
+}, ok => {
+  document.getElementById('dot').className = 'dot ' + (ok ? 'on' : 'off');
+  isLive = ok; document.getElementById('status').textContent = ok ? T('live') : T('reconnect');
+});
+document.getElementById('fs').onclick = () => {
+  if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {});
+};
+document.addEventListener('fullscreenchange', () => { document.getElementById('fs').style.display = document.fullscreenElement ? 'none' : ''; });
+</script>
+</body>
+</html>
