@@ -198,3 +198,6 @@ h1{font-weight:700;color:#fff;text-shadow:0 2px 30px rgba(200,20,30,.45)}
 .confirm.show .btn{flex:1 1 0;min-height:52px;font-size:16px}
 @keyframes sheet{from{transform:translate(-50%,30px);opacity:0}to{transform:translateX(-50%);opacity:1}}
 @media (prefers-reduced-motion:reduce){.confirm.show{animation:none}}
+
+/* без троянди / корони над першим місцем */
+.col.p1 .num::before,.row.p1 .name::after{content:none;display:none}
