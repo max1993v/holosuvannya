@@ -201,3 +201,10 @@ h1{font-weight:700;color:#fff;text-shadow:0 2px 30px rgba(200,20,30,.45)}
 
 /* без троянди / корони над першим місцем */
 .col.p1 .num::before,.row.p1 .name::after{content:none;display:none}
+
+/* свій відділ */
+.ownline{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 14px;margin:0 0 14px;border-radius:12px;background:rgba(230,184,102,.1);border:1px solid rgba(230,184,102,.35);color:var(--gold);font-weight:600}
+.linkbtn{background:none;border:0;color:var(--text);text-decoration:underline;font:inherit;font-weight:500;cursor:pointer;min-height:36px;padding:0 4px}
+.person.own{opacity:.35;border-style:dashed}
+.person.own .d{color:var(--gold)}
+.hidden{display:none!important}

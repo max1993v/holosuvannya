@@ -16,6 +16,7 @@ let state = {
   open: true,
   depts: require('./depts.json'),
   texts: {},
+  voterDept: {}, // voterId -> власний відділ
   qrImage: null,
   qrVersion: 0,
   votes: {} // voterId -> deptId
@@ -167,7 +168,7 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === 'GET' && p === '/api/state') {
       const id = voterId(req, res);
-      return send(res, 200, { ...publicState(), myVote: state.votes[id] || null });
+      return send(res, 200, { ...publicState(), myVote: state.votes[id] || null, myDept: (state.voterDept || {})[id] || null });
     }
 
     if (req.method === 'GET' && p === '/api/qr-image') {
@@ -185,12 +186,27 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
-    if (req.method === 'POST' && p === '/api/vote') {
+    if (req.method === 'POST' && p === '/api/my-dept') {
       const id = voterId(req, res);
       const { deptId } = await readBody(req);
+      if (state.votes[id]) return send(res, 409, { error: 'Після голосування змінити відділ не можна', myDept: (state.voterDept || {})[id] || null });
+      if (deptId !== null && !state.depts.some(d => d.id === deptId)) return send(res, 400, { error: 'Невідомий відділ' });
+      state.voterDept = state.voterDept || {};
+      if (deptId === null) delete state.voterDept[id]; else state.voterDept[id] = deptId;
+      save();
+      return send(res, 200, { ok: true, myDept: deptId });
+    }
+
+    if (req.method === 'POST' && p === '/api/vote') {
+      const id = voterId(req, res);
+      const { deptId, ownDeptId } = await readBody(req);
       if (!state.open) return send(res, 403, { error: 'Голосування закрито' });
       if (state.votes[id]) return send(res, 409, { error: 'Ви вже проголосували', myVote: state.votes[id] });
       if (!state.depts.some(d => d.id === deptId)) return send(res, 400, { error: 'Невідомий відділ' });
+      const own = (state.voterDept || {})[id] || ownDeptId;
+      if (!own || !state.depts.some(d => d.id === own)) return send(res, 400, { error: 'Спочатку оберіть свій відділ', needOwn: true });
+      if (own === deptId) return send(res, 400, { error: 'За свій відділ голосувати не можна' });
+      state.voterDept = state.voterDept || {}; state.voterDept[id] = own;
       state.votes[id] = deptId;
       save(); broadcast();
       return send(res, 200, { ok: true, myVote: deptId });
@@ -217,6 +233,7 @@ const server = http.createServer(async (req, res) => {
         state.depts = names.map(name => ({ id: old.get(name) || crypto.randomBytes(5).toString('hex'), name }));
         const ids = new Set(state.depts.map(d => d.id));
         for (const [v, cid] of Object.entries(state.votes)) if (!ids.has(cid)) delete state.votes[v];
+        for (const [v, did] of Object.entries(state.voterDept || {})) if (!ids.has(did)) delete state.voterDept[v];
       } else if (action === 'qr') {
         if (body.dataUrl === null) state.qrImage = null;
         else if (typeof body.dataUrl === 'string' && /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(body.dataUrl) && body.dataUrl.length < 900000) {
@@ -224,6 +241,7 @@ const server = http.createServer(async (req, res) => {
         } else return send(res, 400, { error: 'Потрібна картинка PNG або JPG' });
       } else if (action === 'reset') {
         state.votes = {};
+        state.voterDept = {};
       } else return send(res, 404, { error: 'Невідома дія' });
       save(); broadcast();
       return send(res, 200, { ok: true, ...publicState() });

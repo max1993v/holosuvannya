@@ -18,12 +18,20 @@
 
   <div class="grid">
     <section class="card">
-      <h2 data-t="pickTitle">Оберіть відділ</h2>
-      <p class="sub" data-t="pickSub">Натисніть на назву відділу. Проголосувати можна лише один раз.</p>
+      <div id="stepOwn" class="hidden">
+        <h2 data-t="ownTitle">З якого ви відділу?</h2>
+        <p class="sub" data-t="ownSub">Спочатку оберіть свій відділ — за нього голосувати не можна.</p>
+        <div id="ownList"></div>
+      </div>
+      <div id="stepVote">
+      <div class="ownline" id="ownLine"><span id="ownText"></span><button class="linkbtn" id="ownChange" data-t="ownChange">Змінити</button></div>
+      <h2 data-t="pickTitle">За який відділ голосуєте?</h2>
+      <p class="sub" data-t="pickSub">Натисніть на назву відділу, за який голосуєте. Проголосувати можна лише один раз.</p>
       <div class="notice" id="notice"></div>
       <div class="confirm" id="confirm"><span id="confirmText"></span><button class="btn primary" id="yes" data-t="yes">Так, голосую</button><button class="btn" id="no" data-t="no">Скасувати</button></div>
       <input class="search" id="search" type="text" data-tp="search" placeholder="Пошук відділу…" autocomplete="off">
       <div id="people"></div>
+      </div>
     </section>
 
     <section class="card">
@@ -38,12 +46,53 @@
 <script src="/live.js"></script>
 <script>
 const $ = id => document.getElementById(id);
-let isLive = false, state = null, myVote = null, busy = false, filter = '';
+let isLive = false, state = null, myVote = null, myDept = null, busy = false, filter = '';
 
 function notice(text, kind) {
   const n = $('notice');
   n.textContent = text; n.className = 'notice show ' + kind;
 }
+
+function deptButton(d, opts) {
+  const b = document.createElement('button');
+  b.className = 'person' + (opts.cls || '');
+  b.disabled = !!opts.disabled;
+  const n = document.createElement('span'); n.className = 'n'; n.textContent = d.dept;
+  const v = document.createElement('span'); v.className = 'd'; v.textContent = opts.sub;
+  b.append(n, v);
+  if (opts.onclick) b.onclick = opts.onclick;
+  return b;
+}
+
+function renderSteps() {
+  if (!state) return;
+  const choosing = !myDept && !myVote;
+  $('stepOwn').classList.toggle('hidden', !choosing);
+  $('stepVote').classList.toggle('hidden', choosing);
+  if (choosing) {
+    const box = $('ownList'); box.textContent = '';
+    const wrap = document.createElement('div'); wrap.className = 'people';
+    state.depts.forEach(d => wrap.appendChild(deptButton(d, { sub: '', disabled: busy || !state.open, onclick: () => setOwn(d.id) })));
+    box.appendChild(wrap);
+  }
+  const own = state.depts.find(d => d.id === myDept);
+  $('ownLine').classList.toggle('hidden', !own);
+  if (own) $('ownText').textContent = fill(T('ownLabel'), own.dept);
+  $('ownChange').classList.toggle('hidden', !!myVote);
+  renderPeople();
+}
+
+async function setOwn(id) {
+  busy = true; renderSteps();
+  try {
+    const r = await fetch('/api/my-dept', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ deptId: id }) });
+    const j = await r.json();
+    if (r.ok) myDept = j.myDept; else notice(j.error || 'Помилка', 'err');
+  } catch (e) { notice('Немає з\'єднання. Спробуйте ще раз.', 'err'); }
+  busy = false; renderSteps();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+$('ownChange').onclick = () => { if (!myVote) setOwn(null); };
 
 function renderPeople() {
   if (!state) return;
@@ -52,21 +101,20 @@ function renderPeople() {
   box.textContent = '';
   const wrap = document.createElement('div'); wrap.className = 'people';
   state.depts.filter(d => !q || d.dept.toLowerCase().includes(q)).forEach(d => {
-    const b = document.createElement('button');
-    b.className = 'person' + (myVote === d.id ? ' mine' : '');
-    b.disabled = !!myVote || !state.open || busy;
-    const n = document.createElement('span'); n.className = 'n'; n.textContent = d.dept;
-    const v = document.createElement('span'); v.className = 'd'; v.textContent = d.votes + ' ' + plural(d.votes);
-    b.append(n, v);
-    b.onclick = () => ask(d);
-    wrap.appendChild(b);
+    const isOwn = d.id === myDept;
+    wrap.appendChild(deptButton(d, {
+      cls: (myVote === d.id ? ' mine' : '') + (isOwn ? ' own' : ''),
+      disabled: !!myVote || !state.open || busy || isOwn,
+      sub: isOwn ? T('ownMark') : d.votes + ' ' + plural(d.votes),
+      onclick: () => ask(d)
+    }));
   });
   if (wrap.children.length) box.appendChild(wrap); else box.innerHTML = '<div class="empty">Нічого не знайдено</div>';
 }
 
 let pending = null;
 function ask(d) {
-  if (myVote || busy) return;
+  if (myVote || busy || d.id === myDept) return;
   pending = d;
   $('confirmText').textContent = fill(T('confirm'), d.dept);
   $('confirm').classList.add('show'); $('yes').focus();
@@ -78,12 +126,12 @@ $('yes').onclick = async () => {
   pending = null; $('confirm').classList.remove('show');
   busy = true; renderPeople();
   try {
-    const r = await fetch('/api/vote', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ deptId: d.id }) });
+    const r = await fetch('/api/vote', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ deptId: d.id, ownDeptId: myDept }) });
     const j = await r.json();
     if (r.ok) { myVote = j.myVote; notice(fill(T('thanks'), d.dept), 'ok'); window.scrollTo({ top: 0, behavior: 'smooth' }); }
-    else { if (j.myVote) myVote = j.myVote; notice(j.error || 'Помилка', 'err'); }
+    else { if (j.myVote) myVote = j.myVote; if (j.needOwn) myDept = null; notice(j.error || 'Помилка', 'err'); }
   } catch (e) { notice('Немає з\'єднання. Спробуйте ще раз.', 'err'); }
-  busy = false; renderPeople();
+  busy = false; renderSteps();
   if (!myVote) window.scrollTo({ top: 0, behavior: 'smooth' });
 };
 
@@ -95,8 +143,9 @@ function applyState(s) {
   if (!s.open && !myVote) notice(T('closed'), 'err');
   else if (s.open && !myVote && $('notice').classList.contains('err')) $('notice').className = 'notice';
   // якщо голоси скинули в адмінці
-  if (myVote && s.total === 0) { myVote = null; $('notice').className = 'notice'; }
-  renderPeople(); rank(s);
+  if (myVote && s.total === 0) { myVote = null; myDept = null; $('notice').className = 'notice'; }
+  if (myDept && !s.depts.some(d => d.id === myDept)) myDept = null;
+  renderSteps(); rank(s);
 }
 
 const rank = makeRanking($('ranking'), $('total'));
@@ -104,6 +153,7 @@ $('search').oninput = e => { filter = e.target.value; renderPeople(); };
 
 fetch('/api/state').then(r => r.json()).then(s => {
   myVote = s.myVote || null;
+  myDept = s.myDept || null;
   if (myVote) {
     const d = s.depts.find(x => x.id === myVote);
     if (d) notice(fill(T('already'), d.dept), 'ok');
