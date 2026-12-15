@@ -223,3 +223,11 @@ h1{font-weight:700;color:#fff;text-shadow:0 2px 30px rgba(200,20,30,.45)}
 .chip:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 8px 24px rgba(230,184,102,.3)}
 .chip:disabled{opacity:.5}
 @media(max-width:480px){.chips{grid-template-columns:1fr 1fr}}
+
+/* червона плашка на кроці 1 */
+.alert{display:flex;align-items:center;gap:14px;margin:0 0 18px;padding:16px 18px;border-radius:14px;background:linear-gradient(135deg,#c8141e,#8e0a12);border:1px solid #ff6b72;box-shadow:0 10px 30px rgba(200,20,30,.35);color:#fff;animation:alertIn .5s ease-out}
+.alert .ai{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#fff;color:#c8141e;font-weight:900;font-size:20px}
+.alert b{display:block;font-size:18px;line-height:1.25}
+.alert small{display:block;margin-top:3px;font-size:14px;opacity:.85}
+@keyframes alertIn{0%{transform:scale(.96);opacity:0}60%{transform:scale(1.02);opacity:1}100%{transform:none}}
+@media (prefers-reduced-motion:reduce){.alert{animation:none}}
