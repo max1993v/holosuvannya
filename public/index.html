@@ -71,6 +71,7 @@ function ask(d) {
   $('confirmText').textContent = fill(T('confirm'), d.dept);
   $('confirm').classList.add('show'); $('yes').focus();
 }
+document.body.appendChild($('confirm')); // поза карткою, щоб вікно завжди було знизу екрана
 $('no').onclick = () => { pending = null; $('confirm').classList.remove('show'); };
 $('yes').onclick = async () => {
   const d = pending; if (!d) return;
@@ -79,10 +80,11 @@ $('yes').onclick = async () => {
   try {
     const r = await fetch('/api/vote', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ deptId: d.id }) });
     const j = await r.json();
-    if (r.ok) { myVote = j.myVote; notice(fill(T('thanks'), d.dept), 'ok'); }
+    if (r.ok) { myVote = j.myVote; notice(fill(T('thanks'), d.dept), 'ok'); window.scrollTo({ top: 0, behavior: 'smooth' }); }
     else { if (j.myVote) myVote = j.myVote; notice(j.error || 'Помилка', 'err'); }
   } catch (e) { notice('Немає з\'єднання. Спробуйте ще раз.', 'err'); }
   busy = false; renderPeople();
+  if (!myVote) window.scrollTo({ top: 0, behavior: 'smooth' });
 };
 
 function applyState(s) {

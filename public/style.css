@@ -191,3 +191,10 @@ h1{font-weight:700;color:#fff;text-shadow:0 2px 30px rgba(200,20,30,.45)}
 .cols{margin-left:clamp(150px,22vw,520px)}
 .tv::before{background:linear-gradient(90deg,rgba(10,4,5,.05) 0,rgba(10,4,5,.3) 18%,rgba(10,4,5,.72) 30%,rgba(10,4,5,.82))}
 @media(max-aspect-ratio:4/3){.cols{margin-left:0}}
+
+/* Підтвердження голосу: завжди видно знизу екрана, поверх списку */
+.confirm.show{position:fixed;z-index:200;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(560px,calc(100% - 24px));margin:0;z-index:100;padding:18px;border-radius:18px;background:#2a0b0e;border:1px solid rgba(230,184,102,.7);box-shadow:0 0 0 100vmax rgba(5,2,3,.7),0 20px 60px rgba(0,0,0,.7);animation:sheet .25s ease-out}
+.confirm.show span{flex:1 1 100%;font-size:17px;line-height:1.4;margin-bottom:4px}
+.confirm.show .btn{flex:1 1 0;min-height:52px;font-size:16px}
+@keyframes sheet{from{transform:translate(-50%,30px);opacity:0}to{transform:translateX(-50%);opacity:1}}
+@media (prefers-reduced-motion:reduce){.confirm.show{animation:none}}
