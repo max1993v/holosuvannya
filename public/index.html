@@ -18,9 +18,15 @@
 
   <div class="grid">
     <section class="card">
+      <div class="stepper" id="stepper">
+        <div class="st" id="st1"><b>1</b><span data-t="step1">Ваш відділ</span></div>
+        <i></i>
+        <div class="st" id="st2"><b>2</b><span data-t="step2">Голосування</span></div>
+      </div>
       <div id="stepOwn" class="hidden">
-        <h2 data-t="ownTitle">З якого ви відділу?</h2>
-        <p class="sub" data-t="ownSub">Спочатку оберіть свій відділ — за нього голосувати не можна.</p>
+        <span class="pill" data-t="ownNote">Це ще не голос</span>
+        <h2 data-t="ownTitle">Спершу: з якого ви відділу?</h2>
+        <p class="sub" data-t="ownSub">Вкажіть, де ви працюєте.</p>
         <div id="ownList"></div>
       </div>
       <div id="stepVote">
@@ -69,10 +75,12 @@ function renderSteps() {
   const choosing = !myDept && !myVote;
   $('stepOwn').classList.toggle('hidden', !choosing);
   $('stepVote').classList.toggle('hidden', choosing);
+  $('st1').className = 'st ' + (choosing ? 'on' : 'done');
+  $('st2').className = 'st ' + (choosing ? '' : 'on');
   if (choosing) {
     const box = $('ownList'); box.textContent = '';
-    const wrap = document.createElement('div'); wrap.className = 'people';
-    state.depts.forEach(d => wrap.appendChild(deptButton(d, { sub: '', disabled: busy || !state.open, onclick: () => setOwn(d.id) })));
+    const wrap = document.createElement('div'); wrap.className = 'chips';
+    state.depts.forEach(d => { const c = document.createElement('button'); c.className = 'chip'; c.textContent = d.dept; c.disabled = busy || !state.open; c.onclick = () => setOwn(d.id); wrap.appendChild(c); });
     box.appendChild(wrap);
   }
   const own = state.depts.find(d => d.id === myDept);
@@ -87,7 +95,7 @@ async function setOwn(id) {
   try {
     const r = await fetch('/api/my-dept', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ deptId: id }) });
     const j = await r.json();
-    if (r.ok) myDept = j.myDept; else notice(j.error || 'Помилка', 'err');
+    if (r.ok) { myDept = j.myDept; if (myDept) notice(T('ownDone'), 'ok'); else $('notice').className = 'notice'; } else notice(j.error || 'Помилка', 'err');
   } catch (e) { notice('Немає з\'єднання. Спробуйте ще раз.', 'err'); }
   busy = false; renderSteps();
   window.scrollTo({ top: 0, behavior: 'smooth' });
