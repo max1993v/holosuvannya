@@ -55,6 +55,7 @@ connectLive(s => {
   document.getElementById('win').classList.toggle('show', !s.open && winners.length > 0);
   document.getElementById('winName').textContent = winners.map(w => w.dept).join(' · ');
   document.getElementById('winVotes').textContent = top + ' ' + plural(top);
+  fitWin();
   showQr(s.qrVersion);
   if (isLive) document.getElementById('status').textContent = T('live');
   document.getElementById('title').textContent = s.title;
@@ -67,6 +68,23 @@ connectLive(s => {
   document.getElementById('dot').className = 'dot ' + (ok ? 'on' : 'off');
   isLive = ok; document.getElementById('status').textContent = ok ? T('live') : T('reconnect');
 });
+// назва переможця: без розривів посеред слова, шрифт зменшується, поки найдовше слово не влізе
+function fitWin() {
+  const el = document.getElementById('winName');
+  el.style.fontSize = '';
+  if (!document.getElementById('win').classList.contains('show')) return;
+  const probe = document.createElement('span');
+  probe.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap;font:inherit';
+  el.appendChild(probe);
+  const words = el.firstChild && el.firstChild.nodeType === 3 ? el.firstChild.nodeValue.split(/\s+/) : [];
+  let fs = parseFloat(getComputedStyle(el).fontSize);
+  const fits = () => words.every(w => { probe.textContent = w; return probe.offsetWidth <= el.clientWidth; });
+  while (fs > 12 && !fits()) { fs -= 1; el.style.fontSize = fs + 'px'; }
+  probe.remove();
+}
+addEventListener('resize', fitWin);
+// перерахувати розміри, коли підвантажиться шрифт
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => dispatchEvent(new Event('resize')));
 document.getElementById('fs').onclick = () => {
   if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {});
 };
