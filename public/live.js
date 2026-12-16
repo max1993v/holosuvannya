@@ -137,7 +137,8 @@ function makeColumns(box){
         c={el,num:el.querySelector('.num'),pil:el.querySelector('.pillar'),plc:el.querySelector('.plc'),nm:el.querySelector('.nm'),last:-1};
         cols.set(it.id,c);
       }
-      c.nm.textContent=it.dept;
+      if(!c.nm.firstElementChild)c.nm.innerHTML='<span></span>';
+      c.nm.firstElementChild.textContent=it.dept;
       box.appendChild(c.el);
       c.el.className='col'+(it.votes>0&&place<=3?' p'+place:'');
       c.plc.textContent=place;
@@ -162,10 +163,9 @@ function makeColumns(box){
     const list=[...cols.values()];if(!list.length)return;
     list.forEach(c=>{c.nm.style.fontSize=''});
     let fs=parseFloat(getComputedStyle(list[0].nm).fontSize);
-    const probe=document.createElement('span');probe.style.cssText='position:absolute;visibility:hidden;white-space:nowrap;font:inherit';
-    // один розмір шрифту для всіх: найдовше слово має влізти у ширину стовпчика
-    const fits=()=>list.every(c=>{c.nm.appendChild(probe);const ok=c.nm.textContent.replace(probe.textContent,'').split(/\s+/).every(w=>{probe.textContent=w;return probe.offsetWidth<=c.nm.clientWidth});probe.textContent='';probe.remove();return ok});
-    while(fs>11&&!fits()){fs-=1;list.forEach(c=>{c.nm.style.fontSize=fs+'px'})}
+    // назви вертикальні: один розмір шрифту для всіх, найдовша назва має влізти по висоті й ширині колонки
+    const fits=()=>list.every(c=>{const t=c.nm.firstElementChild;return !t||(t.offsetHeight<=c.nm.clientHeight+1&&t.offsetWidth<=c.nm.clientWidth+1)});
+    while(fs>12&&!fits()){fs-=1;list.forEach(c=>{c.nm.style.fontSize=fs+'px'})}
   }
   addEventListener('resize',fitAll);
   return render;
