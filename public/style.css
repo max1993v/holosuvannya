@@ -231,3 +231,23 @@ h1{font-weight:700;color:#fff;text-shadow:0 2px 30px rgba(200,20,30,.45)}
 .alert small{display:block;margin-top:3px;font-size:14px;opacity:.85}
 @keyframes alertIn{0%{transform:scale(.96);opacity:0}60%{transform:scale(1.02);opacity:1}100%{transform:none}}
 @media (prefers-reduced-motion:reduce){.alert{animation:none}}
+
+/* керування голосуванням в адмінці */
+.ctlstate{display:flex;align-items:center;gap:14px;margin-bottom:16px}
+.ctlstate b{display:block;font-size:22px;font-family:"Playfair Display",Georgia,serif}
+.ctlstate small{display:block;color:var(--muted);font-size:14px;margin-top:2px}
+.ctldot{flex:none;width:16px;height:16px;border-radius:50%}
+.ctl.open .ctldot{background:#2ecc71;box-shadow:0 0 0 6px rgba(46,204,113,.2)}
+.ctl.closed .ctldot{background:#e74c3c;box-shadow:0 0 0 6px rgba(231,76,60,.2)}
+.ctl.open{border-color:rgba(46,204,113,.45)}
+.ctl.closed{border-color:rgba(231,76,60,.6)}
+.ctlbtns{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:560px){.ctlbtns{grid-template-columns:1fr}}
+.bigbtn{min-height:64px;border-radius:14px;font:700 18px/1.2 Inter,system-ui,sans-serif;cursor:pointer;border:1px solid transparent;color:#fff}
+.bigbtn.stop{background:linear-gradient(180deg,#d81f2a,#9e0d16);border-color:#ff6b72}
+.bigbtn.go{background:linear-gradient(180deg,#27ae60,#1b7a43);border-color:#5be08f}
+.bigbtn:disabled{opacity:.3;cursor:default;filter:grayscale(.6)}
+/* табло: голосування завершено */
+.endbadge{display:none;padding:.5em 1em;border-radius:999px;background:#c8141e;color:#fff;font-weight:800;font-size:clamp(14px,1.3vw,24px);white-space:nowrap;box-shadow:0 0 30px rgba(200,20,30,.5)}
+.tv.ended .endbadge{display:inline-block}
+.tv.ended .tvqr{opacity:.25}

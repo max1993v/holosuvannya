@@ -20,6 +20,7 @@
     <h1 class="tvtitle" id="title">Голосування</h1>
     <div class="tvmeta">
       <span class="badge"><span class="dot" id="dot"></span><span id="status">Підключення…</span></span>
+      <span class="endbadge" data-t="tvEnded">Голосування завершено</span>
       <span class="tvtotal" id="total"></span>
     </div>
   </div>
@@ -45,6 +46,7 @@ const draw = makeColumns(document.getElementById('cols'));
 let isLive = false;
 connectLive(s => {
   applyTexts(s.texts);
+  document.querySelector('.tv').classList.toggle('ended', !s.open);
   showQr(s.qrVersion);
   if (isLive) document.getElementById('status').textContent = T('live');
   document.getElementById('title').textContent = s.title;

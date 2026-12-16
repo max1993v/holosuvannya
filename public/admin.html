@@ -22,12 +22,20 @@
   </section>
 
   <div id="panel" class="hidden">
+    <section class="card ctl" id="ctl">
+      <div class="ctlstate"><span class="ctldot" id="ctlDot"></span><div><b id="ctlTitle">Голосування триває</b><small id="ctlSub"></small></div></div>
+      <div class="ctlbtns">
+        <button class="bigbtn stop" id="stopBtn">⛔ Закінчити голосування</button>
+        <button class="bigbtn go" id="goBtn">▶ Продовжити голосування</button>
+      </div>
+      <div class="notice" id="cmsg"></div>
+    </section>
+    <br>
     <section class="card">
       <h2>Налаштування</h2>
       <label>Назва голосування</label>
       <input type="text" id="title">
       <button class="btn primary" id="saveTitle">Зберегти назву</button>
-      <button class="btn" id="toggle"></button>
       <button class="btn danger" id="reset2">🔄 Обнулити голоси</button>
       <p class="sub" id="stats" style="margin-top:14px"></p>
       <label>Свій QR-код картинкою на ТВ (замість автоматичного)</label>
@@ -87,8 +95,10 @@ function render(s, fillList) {
   if (s.qrVersion) $('qrPrev').src = '/api/qr-image?v=' + s.qrVersion;
   $('qrDel').style.display = s.qrVersion ? '' : 'none';
   $('title').value = s.title;
-  $('toggle').textContent = s.open ? '⏸ Закрити голосування' : '▶ Відкрити голосування';
-  $('toggle').className = 'btn' + (s.open ? ' danger' : ' primary');
+  $('ctl').className = 'card ctl ' + (s.open ? 'open' : 'closed');
+  $('ctlTitle').textContent = s.open ? 'Голосування триває' : 'Голосування завершено';
+  $('ctlSub').textContent = s.open ? `Люди можуть голосувати · голосів: ${s.total}` : `Нові голоси не приймаються · підсумок: ${s.total}`;
+  $('stopBtn').disabled = !s.open; $('goBtn').disabled = s.open;
   $('stats').textContent = `Статус: ${s.open ? 'відкрито' : 'закрито'} · Відділів: ${s.depts.length} · Голосів: ${s.total}`;
   if (fillList) fillTexts(s.texts || {});
   if (fillList) $('list').value = s.depts.map(d => d.dept).join('\n');
@@ -116,7 +126,15 @@ async function login() {
 $('enter').onclick = () => { pw = $('pw').value; login(); };
 $('pw').onkeydown = e => { if (e.key === 'Enter') $('enter').click(); };
 $('saveTitle').onclick = async () => { render(await api('settings', { title: $('title').value }), false); };
-$('toggle').onclick = async () => { render(await api('settings', { open: !st.open }), false); };
+let stopArm = false;
+$('stopBtn').onclick = async () => {
+  if (!stopArm) { stopArm = true; $('stopBtn').textContent = 'Точно закінчити? Натисніть ще раз'; setTimeout(() => { stopArm = false; $('stopBtn').textContent = '⛔ Закінчити голосування'; }, 4000); return; }
+  stopArm = false; $('stopBtn').textContent = '⛔ Закінчити голосування';
+  try { render(await api('settings', { open: false }), false); msg($('cmsg'), 'Голосування завершено. Результати залишаються на табло.', 'ok'); } catch (e) { msg($('cmsg'), e.message, 'err'); }
+};
+$('goBtn').onclick = async () => {
+  try { render(await api('settings', { open: true }), false); msg($('cmsg'), 'Голосування знову відкрите', 'ok'); } catch (e) { msg($('cmsg'), e.message, 'err'); }
+};
 $('saveList').onclick = async () => {
   const depts = $('list').value.split('\n').map(l => l.trim()).filter(Boolean);
   if (!depts.length) return msg($('msg'), 'Додайте хоча б один відділ', 'err');
