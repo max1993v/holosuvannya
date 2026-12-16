@@ -251,3 +251,16 @@ h1{font-weight:700;color:#fff;text-shadow:0 2px 30px rgba(200,20,30,.45)}
 .endbadge{display:none;padding:.5em 1em;border-radius:999px;background:#c8141e;color:#fff;font-weight:800;font-size:clamp(14px,1.3vw,24px);white-space:nowrap;box-shadow:0 0 30px rgba(200,20,30,.5)}
 .tv.ended .endbadge{display:inline-block}
 .tv.ended .tvqr{opacity:.25}
+
+/* переможець над QR */
+.tv>.tvleft{position:absolute;left:3vw;bottom:4vh;z-index:2;display:flex;flex-direction:column;align-items:center;gap:2vh;width:clamp(150px,16vw,340px)}
+.tvleft .tvqr{position:static}
+.tvwin{display:none;width:100%;flex-direction:column;align-items:center;text-align:center;gap:.6vh;padding:clamp(12px,1.4vw,26px);border-radius:clamp(12px,1.4vw,26px);background:linear-gradient(180deg,#f3d98b,#c9963a);color:#2a1700;box-shadow:0 0 60px rgba(233,196,106,.55),0 20px 60px rgba(0,0,0,.6)}
+.tvwin.show{display:flex;animation:winIn .8s cubic-bezier(.2,.8,.2,1)}
+.tvwin .wl{font-weight:700;font-size:clamp(13px,1.2vw,24px);text-transform:none}
+.tvwin b{font-family:"Playfair Display",Georgia,serif;font-size:clamp(20px,2.3vw,46px);line-height:1.05;overflow-wrap:anywhere}
+.tvwin small{font-weight:600;font-size:clamp(12px,1vw,20px);opacity:.8}
+@keyframes winIn{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.06);opacity:1}100%{transform:none}}
+.tv.ended .tvleft .tvqr{opacity:.35}
+@media(max-aspect-ratio:4/3){.tv>.tvleft{display:none}}
+@media (prefers-reduced-motion:reduce){.tvwin.show{animation:none}}

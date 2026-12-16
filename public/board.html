@@ -25,7 +25,10 @@
     </div>
   </div>
   <div class="cols" id="cols"></div>
-  <div class="tvqr"><img id="qr" alt="QR-код для голосування"><span data-t="tvVote">Голосуйте:</span><small id="link"></small></div>
+  <div class="tvleft">
+    <div class="tvwin" id="win"><span class="wl" data-t="tvWinner">Переможець</span><b id="winName"></b><small id="winVotes"></small></div>
+    <div class="tvqr"><img id="qr" alt="QR-код для голосування"><span data-t="tvVote">Голосуйте:</span><small id="link"></small></div>
+  </div>
 </div>
 <button class="fs" id="fs" data-t="tvFull">⛶ На весь екран</button>
 <script src="/qrcode.js"></script>
@@ -47,6 +50,11 @@ let isLive = false;
 connectLive(s => {
   applyTexts(s.texts);
   document.querySelector('.tv').classList.toggle('ended', !s.open);
+  const top = s.ranking.length ? s.ranking[0].votes : 0;
+  const winners = top > 0 ? s.ranking.filter(r => r.votes === top) : [];
+  document.getElementById('win').classList.toggle('show', !s.open && winners.length > 0);
+  document.getElementById('winName').textContent = winners.map(w => w.dept).join(' · ');
+  document.getElementById('winVotes').textContent = top + ' ' + plural(top);
   showQr(s.qrVersion);
   if (isLive) document.getElementById('status').textContent = T('live');
   document.getElementById('title').textContent = s.title;
